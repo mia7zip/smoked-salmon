@@ -97,7 +97,7 @@ def test_the_answers_make_a_config_that_loads(tmp_path: Path, folders: tuple[Pat
     assert [text for _, text in scripted.asked] == [
         f"{first_run.FOLDERS[0][1]} (download_directory)",
         f"{first_run.FOLDERS[1][1]} (dottorrents_dir)",
-        "Trackers you upload to (RED, OPS, DIC; separate with commas)",
+        "Trackers you upload to (RED, OPS, DIC, CRUMBS; separate with commas)",
         "OPS session cookie (Enter to use an API key only)",
         "OPS API key (Enter to skip)",
         "RED session cookie (Enter to use an API key only)",
@@ -129,6 +129,21 @@ def test_dic_is_asked_no_api_key_and_every_tracker_block_fills_in(tmp_path: Path
     assert loaded.tracker.dic is not None and loaded.tracker.dic.session == "dic"
     assert loaded.tracker.dic.api_key is None
     assert loaded.tracker.ops is not None and loaded.tracker.ops.api_key == "ops-key"
+
+
+def test_crumbs_is_asked_for_its_api_key(tmp_path: Path, folders: tuple[Path, Path]) -> None:
+    music, torrents = folders
+    dest = tmp_path / "config.toml"
+    scripted = Scripted([str(music), str(torrents), "crumbs", "crumbs-cookie", "crumbs-key", False])
+
+    exit_code = run_flow(scripted, dest)
+    assert exit_code == 0
+
+    assert "CRUMBS API key (Enter to skip)" in [text for _, text in scripted.asked]
+    loaded = _parse_config(dest)
+    assert loaded.tracker.default_trackers == ["CRUMBS"]
+    assert loaded.tracker.crumbs is not None
+    assert (loaded.tracker.crumbs.session, loaded.tracker.crumbs.api_key) == ("crumbs-cookie", "crumbs-key")
 
 
 def test_red_and_ops_take_an_api_key_alone_and_dic_still_needs_its_cookie(
@@ -179,7 +194,7 @@ def test_an_unknown_or_empty_tracker_answer_is_asked_again(tmp_path: Path, folde
     assert exit_code == 0
 
     assert [text for _, text in scripted.asked].count(
-        "Trackers you upload to (RED, OPS, DIC; separate with commas)"
+        "Trackers you upload to (RED, OPS, DIC, CRUMBS; separate with commas)"
     ) == 3
     assert _parse_config(dest).tracker.default_trackers == ["RED"]
 
@@ -217,7 +232,7 @@ def test_the_cookie_and_api_key_are_asked_with_hidden_input(tmp_path: Path, fold
     assert hidden == {
         f"{first_run.FOLDERS[0][1]} (download_directory)": False,
         f"{first_run.FOLDERS[1][1]} (dottorrents_dir)": False,
-        "Trackers you upload to (RED, OPS, DIC; separate with commas)": False,
+        "Trackers you upload to (RED, OPS, DIC, CRUMBS; separate with commas)": False,
         "RED session cookie (Enter to use an API key only)": True,
         "RED API key (Enter to skip)": True,
         "DIC session cookie": True,
@@ -353,7 +368,7 @@ def test_without_a_terminal_the_short_file_is_copied_and_nothing_asked(
     out = capsys.readouterr().out
     assert f"Created a config to fill in at {no_config}" in out
     assert "[tracker.<name>]" in out and "download_directory and dottorrents_dir" in out
-    assert "RED and OPS also work with an API key alone" in out
+    assert "RED, OPS and Crumbs also work with an API key alone" in out
 
 
 def test_in_a_terminal_setup_config_runs_the_questions_and_exits(

@@ -21,10 +21,10 @@ import msgspec
 from salmon import interaction
 from salmon.config.validations import Cfg
 
-TRACKERS = ("RED", "OPS", "DIC")
+TRACKERS = ("RED", "OPS", "DIC", "CRUMBS")
 # DIC does not take API keys (trackers/dic.py): not asked.
-TAKES_API_KEY = frozenset({"RED", "OPS"})
-SITES = {"RED": "redacted.sh", "OPS": "orpheus.network", "DIC": "dicmusic.com"}
+TAKES_API_KEY = frozenset({"RED", "OPS", "CRUMBS"})
+SITES = {"RED": "redacted.sh", "OPS": "orpheus.network", "DIC": "dicmusic.com", "CRUMBS": "crumbs.wtf"}
 
 FOLDERS = (
     ("download_directory", "Folder salmon copies albums into, usually your torrent client's download folder"),
@@ -73,7 +73,7 @@ def copy_and_explain(template: Path, dest: Path) -> None:
     write_new(dest, template.read_text(encoding="utf-8"))
     click.secho(f"Created a config to fill in at {dest}. salmon cannot start until it is edited:", fg="yellow")
     click.echo("  1. Uncomment the [tracker.<name>] block of each tracker you use and set its session cookie.")
-    click.echo("     RED and OPS also work with an API key alone: some steps are then yours to do by hand.")
+    click.echo("     RED, OPS and Crumbs also work with an API key alone: some steps are then yours to do by hand.")
     click.echo("  2. Set download_directory and dottorrents_dir to folders that exist.")
     click.echo("  Then run salmon again. In a terminal, salmon asks for these itself when there is no config.")
 

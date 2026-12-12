@@ -100,7 +100,7 @@ def test_the_reference_has_every_key_of_the_schema() -> None:
 
 def test_the_reference_opens_every_table_except_the_ones_that_need_keys() -> None:
     commented = [m.group(1) for line in _reference().splitlines() if (m := _COMMENTED_HEADER.match(line))]
-    assert commented == ["[tracker.red]", "[tracker.ops]", "[tracker.dic]", "[[seedbox]]"]
+    assert commented == ["[tracker.red]", "[tracker.ops]", "[tracker.dic]", "[tracker.crumbs]", "[[seedbox]]"]
 
 
 def test_the_short_template_decodes_with_a_tracker_uncommented(tmp_path: Path) -> None:

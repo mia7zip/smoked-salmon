@@ -6,7 +6,7 @@ A simple tool to take the work out of uploading on Gazelle-based trackers. It ge
 
 ## 🌟 Features  
 
-- **Interactive Uploading** – Supports **multiple trackers** (RED / OPS / DIC).
+- **Interactive Uploading** – Supports **multiple trackers** (RED / OPS / DIC / Crumbs).
 - **Log Checking** – Calculates log scores, verifies log checksum integrity, and validates log-to-FLAC file matching.
 - **Upconvert Detection** – Checks 24-bit flac files for potential upconverts.
 - **MQA Detection** – Checks files for common MQA markers.
@@ -25,7 +25,7 @@ A simple tool to take the work out of uploading on Gazelle-based trackers. It ge
 - **Description generation** – Edition description generation (tracklist, sources, available streaming platforms, encoding details...).
 - **Down-convert and Transcode** – Can downconvert 24-bit flac files to 16-bit, and transcode to mp3.
 - **Multi-Format Upload** – Automatically transcodes and uploads multiple formats (FLAC 16-bit, MP3, etc.) in a single workflow.
-- **DSD** – Reads, tags, renames and checks DSD albums (`.dsf` and `.dff`), and makes their spectrals from their audio decoded to PCM. `salmon up` uploads them as they are, as DSD64 to DSD512, to RED only: OPS takes no DSD, and DIC is not known to, so salmon refuses DSD for them, `cross-upload` included. A DSD album gets no transcodes.
+- **DSD** – Reads, tags, renames and checks DSD albums (`.dsf` and `.dff`), and makes their spectrals from their audio decoded to PCM. `salmon up` uploads them as they are, as DSD64 to DSD512, to RED and Crumbs only: OPS takes no DSD, and DIC is not known to, so salmon refuses DSD for them, `cross-upload` included. A DSD album gets no transcodes.
 - **Torrent Client Injection** – Can inject generated torrent files into torrent clients (qBittorrent, Transmission, Deluge, ruTorrent).
 - **Remote Seeding** – Can transfer files to multiple remote locations via rclone and inject torrents into remote torrent clients for automatic seeding.
 - **Update Notifications** – Informs users when a new version is available.
@@ -117,8 +117,8 @@ smoked-salmon is a command-line program: run every `salmon` command in a termina
 
 1. Run salmon for the first time. With no config, it asks for the two folders it needs (offering to create them),
    the trackers you use and each one's session cookie and API key, writes the config file, prints where it is, and
-   offers to check the connection to those trackers. RED and OPS work with an API key alone
-   ([what that leaves out](#red-and-ops-without-a-session-cookie)); DIC needs its session cookie:
+   offers to check the connection to those trackers. RED, OPS and Crumbs work with an API key alone
+   ([what that leaves out](#red-ops-and-crumbs-without-a-session-cookie)); DIC needs its session cookie:
 	```
 	salmon-user@salmon:~$ salmon
 	No config found at /home/salmon-user/.config/smoked-salmon/config.toml.
@@ -142,7 +142,7 @@ smoked-salmon is a command-line program: run every `salmon` command in a termina
 	salmon health
 	```
 
-#### RED and OPS without a session cookie
+#### RED, OPS and Crumbs without a session cookie
 With an API key and no `session`, salmon uploads, searches and downloads `.torrent` files, and sends no request that
 needs the cookie:
 * The site log is not checked for recent uploads, so an upload the search has not indexed yet is not caught as a dupe.
@@ -170,7 +170,7 @@ Feedback on this guide is welcome.
    > The examples below use the `latest` tag. Replace with `alpha` to use the latest development version.
 
 2. Copy the content of the file [`config.toml`](https://github.com/smokin-salmon/smoked-salmon/blob/master/src/salmon/data/config.default.toml) to `config.toml` in a directory on your host server; this directory gets mounted at `/config` in the container.
-   Edit the `config.toml` file with your preferred text editor to add each tracker's API key and session cookie ([RED and OPS work with the key alone](#red-and-ops-without-a-session-cookie)) and update your preferences (see the [Configuration Wiki](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration)).
+   Edit the `config.toml` file with your preferred text editor to add each tracker's API key and session cookie ([RED, OPS and Crumbs work with the key alone](#red-ops-and-crumbs-without-a-session-cookie)) and update your preferences (see the [Configuration Wiki](https://github.com/smokin-salmon/smoked-salmon/wiki/Configuration)).
 
 3. Configure rclone if needed by copying your host's rclone config (`rclone config file` prints its path) into the same directory, as `/config/rclone.conf`.
 
@@ -415,7 +415,7 @@ and piece size instead of sending it. It only reads from the tracker (the login 
 no image (the form shows a placeholder for each image URL), copies nothing to a seedbox and adds nothing to a
 torrent client. The copy, with its torrent files and transcodes, is removed when the run ends.
 
-To upload a torrent that is on RED, OPS or DIC to another of them, from the files you already have:
+To upload a torrent that is on RED, OPS, DIC or Crumbs to another of them, from the files you already have:
 ```bash
 salmon cross-upload 123456 RED OPS
 ```

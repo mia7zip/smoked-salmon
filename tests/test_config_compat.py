@@ -364,7 +364,7 @@ def test_default_trackers_are_upper_cased_each_once_in_order(tmp_path: Path, cap
     ("codes", "message"),
     [
         (["RED", "OPS"], "tracker.default_trackers names OPS, which has no \\[tracker.ops\\] in your config"),
-        (["XYZ"], "tracker.default_trackers names XYZ, which is not RED, OPS or DIC"),
+        (["XYZ"], "tracker.default_trackers names XYZ, which is not RED, OPS, DIC or CRUMBS"),
     ],
     ids=["not configured", "not a tracker"],
 )

@@ -99,7 +99,7 @@ from salmon.uploader.upload_checks import _check_logs
 from salmon.uploader.user_scripts import check_programs
 
 # The trackers a release can go between.
-TRACKERS = ("RED", "OPS", "DIC")
+TRACKERS = ("RED", "OPS", "DIC", "CRUMBS")
 MAX_RELEASES = 5
 # The MP3 transcodes --transcode offers.
 TRANSCODES = ("320", "V0")
@@ -130,15 +130,21 @@ TRACKER_HOSTS = {
     "OPS": ("orpheus.network", "opsfet.ch"),
     # DIC's site, and the domain its announces are on (tracker.52dic.vip).
     "DIC": ("dicmusic.com", "52dic.vip"),
+    "CRUMBS": ("crumbs.wtf",),
 }
 # The HOST_RULES row of a tracker's own image host, which says where its images show. A tracker with none shows
 # only its own images.
 TRACKER_IMAGE_HOSTS = {"RED": "red"}
 # The media a tracker names otherwise than SOURCES does: OPS's BD is RED's and DIC's Blu-Ray.
-TRACKER_MEDIA = {"OPS": {"Blu-Ray": "BD"}, "RED": {"BD": "Blu-Ray"}, "DIC": {"BD": "Blu-Ray"}}
-# The trackers whose API gives descriptions HTML-escaped. DIC is assumed to be like RED: no sample of its answers
-# shows it either way.
-ESCAPED_DESCRIPTIONS = ("RED", "DIC")
+TRACKER_MEDIA = {
+    "OPS": {"Blu-Ray": "BD"},
+    "RED": {"BD": "Blu-Ray"},
+    "DIC": {"BD": "Blu-Ray"},
+    "CRUMBS": {"Blu-Ray": "BD"},
+}
+# The trackers whose API gives descriptions HTML-escaped. DIC and CRUMBS are assumed to be like RED: no sample of
+# their answers shows it either way.
+ESCAPED_DESCRIPTIONS = ("RED", "DIC", "CRUMBS")
 UPSTREAM_URL = "https://github.com/smokin-salmon/smoked-salmon"
 
 # The one known broken shape an album description salmon wrote used to have (#597).
@@ -718,17 +724,19 @@ def standing_notes(torrent: dict[str, Any], source: "BaseGazelleApi") -> list[st
 
 
 def _target_form_fields(release: Release, target: "BaseGazelleApi") -> dict[str, str]:
-    """The fields only TARGET's upload form has, as `up` sends them: DIC's sample rate for 24bit Lossless.
+    """The fields only TARGET's upload form has, as `up` sends them: DIC's sample rate for 24bit Lossless, Crumbs'
+    channels for DSD.
 
-    The files are read for them only for a tracker that has some, and only a 24-bit torrent's: no tracker's own
-    fields depend on the files of any other.
+    The files are read for them only for a tracker that has some, and only a 24-bit or DSD torrent's: no tracker's
+    own fields depend on the files of any other.
 
     Raises:
         CrossUploadRefused: If TARGET's form has no value that describes the files.
     """
     if type(target).upload_form_fields is BaseGazelleApi.upload_form_fields:
         return {}
-    track_data = _track_data(release) if release.torrent["encoding"] == "24bit Lossless" else {}
+    reads_files = release.torrent["encoding"] == "24bit Lossless" or release.torrent["format"] == "DSD"
+    track_data = _track_data(release) if reads_files else {}
     try:
         return target.upload_form_fields(_edition(release), track_data)
     except UploadRefusedError as error:

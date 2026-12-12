@@ -521,12 +521,23 @@ def _print_metadata(metadata, metadata_name="Pending"):
     click.echo(f"> LABEL         : {metadata['label']}")
     click.echo(f"> CATNO         : {metadata['catno']}")
     click.echo(f"> UPC           : {metadata['upc']}")
+    if metadata.get("country"):
+        click.echo(f"> COUNTRY       : {metadata['country']}")
+    if metadata.get("other_labels"):
+        click.echo(f"> OTHER LABELS  : {other_labels_text(metadata['other_labels'])}")
     click.echo(f"> GENRES        : {'; '.join(metadata['genres'])}")
     click.echo(f"> RELEASE TYPE  : {metadata['rls_type']}")
+    if metadata.get("other_types"):
+        click.echo(f"> OTHER TYPES   : {'; '.join(metadata['other_types'])}")
     click.echo(f"> COMMENT       : {metadata['comment']}")
     click.echo("> URLS:")
     for url in metadata["urls"]:
         click.echo(f">>> {url}")
+
+
+def other_labels_text(labels):
+    """The edition's other labels as shown and edited: "Label / Catno; Label"."""
+    return "; ".join(f"{name} / {catno}" if catno else name for name, catno in labels)
 
 
 def fix_hardcore_genre(metadata):

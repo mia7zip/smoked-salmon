@@ -139,6 +139,24 @@ class Scraper(MusicBrainzBase, MetadataMixin):
     def parse_upc(self, soup):
         return soup.get("barcode") or None
 
+    def parse_release_country(self, soup):
+        # By name: "[Worldwide]" is Discogs' "Worldwide", "[Unknown]" none.
+        area = (soup.get("release-events") or [{}])[0].get("area") or {}
+        name = (area.get("name") or "").strip("[]")
+        return name if name and name != "Unknown" else None
+
+    def parse_other_labels(self, soup):
+        labels = []
+        for info in (soup.get("label-info") or [])[1:]:
+            if info.get("label"):
+                catno = info.get("catalog-number")
+                labels.append((info["label"]["name"], None if not catno or is_placeholder_catno(catno) else catno))
+        return labels
+
+    def parse_other_types(self, soup):
+        secondaries = soup.get("release-group", {}).get("secondary-types") or []
+        return [RELEASE_TYPES[kind] for kind in secondaries if kind in RELEASE_TYPES]
+
     def parse_release_type(self, soup):
         try:
             kind = release_group_type(soup["release-group"])

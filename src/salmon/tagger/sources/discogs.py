@@ -256,6 +256,20 @@ class Scraper(DiscogsBase, MetadataMixin):
         if soup["labels"] and soup["labels"][0]["catno"] != "none":
             return soup["labels"][0]["catno"]
 
+    def parse_release_country(self, soup):
+        return soup.get("country") or None
+
+    def parse_other_labels(self, soup):
+        return [
+            (sanitize_artist_name(label["name"]), None if label["catno"] == "none" else label["catno"])
+            for label in soup["labels"][1:]
+        ]
+
+    def parse_other_types(self, soup):
+        descriptions = soup["formats"][0].get("descriptions", []) if soup.get("formats") else []
+        # The first is the one parse_release_type gives.
+        return list(dict.fromkeys(RELEASE_TYPES[d] for d in descriptions if d in RELEASE_TYPES))[1:]
+
     def parse_release_type(self, soup):
         if "formats" in soup and soup["formats"] and "descriptions" in soup["formats"][0]:
             try:

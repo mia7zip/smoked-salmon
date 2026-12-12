@@ -39,7 +39,12 @@ def config_secrets(config: Cfg) -> list[str]:
     passwords, metadata source credentials, proxy passwords and the web token. The old template's placeholders for a
     setting are left out."""
     found: list[str | None] = []
-    trackers = {"red": config.tracker.red, "ops": config.tracker.ops, "dic": config.tracker.dic}
+    trackers = {
+        "red": config.tracker.red,
+        "ops": config.tracker.ops,
+        "dic": config.tracker.dic,
+        "crumbs": config.tracker.crumbs,
+    }
     for name, tracker in trackers.items():
         if tracker is not None:
             if _own(tracker.session, "tracker", name, "session"):

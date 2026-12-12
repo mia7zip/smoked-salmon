@@ -72,7 +72,7 @@ OLD_KEYS: tuple[Moved | Removed, ...] = (
     ),
 )
 
-_TRACKER_CODES = ("red", "ops", "dic")
+_TRACKER_CODES = ("red", "ops", "dic", "crumbs")
 _SESSION_PLACEHOLDER = "get-from-site-cookie"
 
 # Values the old config.default.toml shipped (and the older Qobuz ones), by setting: none of them is a real value.

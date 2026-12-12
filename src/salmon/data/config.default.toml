@@ -22,6 +22,10 @@ dottorrents_dir = '.torrents'
 # [tracker.dic]
 # session = ''
 
+# [tracker.crumbs]
+# session = ''
+# api_key = ''
+
 # Settings often changed. The rest, including [[seedbox]] and [web], are in config.reference.toml.
 [upload]
 # conversions = ["24bit", "16bit", "320", "V0"]

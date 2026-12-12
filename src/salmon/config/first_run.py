@@ -21,10 +21,10 @@ import msgspec
 from salmon import interaction
 from salmon.config.validations import Cfg
 
-TRACKERS = ("RED", "OPS", "DIC")
+TRACKERS = ("RED", "OPS", "DIC", "CRUMBS")
 # DIC does not take API keys (trackers/dic.py): not asked.
-TAKES_API_KEY = frozenset({"RED", "OPS"})
-SITES = {"RED": "redacted.sh", "OPS": "orpheus.network", "DIC": "dicmusic.com"}
+TAKES_API_KEY = frozenset({"RED", "OPS", "CRUMBS"})
+SITES = {"RED": "redacted.sh", "OPS": "orpheus.network", "DIC": "dicmusic.com", "CRUMBS": "crumbs.wtf"}
 
 FOLDERS = (
     ("download_directory", "Folder salmon copies albums into, usually your torrent client's download folder"),

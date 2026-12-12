@@ -130,7 +130,7 @@ ImgUploaderLiteral = Literal["ptscreens", "oeimg", "catbox", "imgbb", "imgbox", 
 # "*" (all), "+" (a random third), "0" (none), or track IDs separated by spaces, such as "3" or "1 5 9".
 SpectralSelection = Annotated[str, msgspec.Meta(pattern=r"^(\*|\+|0|0*[1-9]\d*( +0*[1-9]\d*)*)$")]
 
-_TRACKER_CODES = ("red", "ops", "dic")
+_TRACKER_CODES = ("red", "ops", "dic", "crumbs")
 
 # The settings that choose an image host: for description images (salmon images up), covers and spectrals.
 ImageKind = Literal["image_uploader", "cover_uploader", "specs_uploader"]
@@ -162,6 +162,7 @@ class ImageUploader(BaseStruct):
     red: TrackerImageSettings | None = None
     ops: TrackerImageSettings | None = None
     dic: TrackerImageSettings | None = None
+    crumbs: TrackerImageSettings | None = None
 
     def host_for(self, site_code: str | None, kind: ImageKind) -> str:
         """Get a tracker's image host for one kind of image: its [image.<tracker>] setting, else the [image] one.
@@ -279,21 +280,22 @@ class Tracker(BaseStruct):
     red: GazelleTrackerSettings | None = None
     ops: GazelleTrackerSettings | None = None
     dic: GazelleTrackerSettings | None = None
+    crumbs: GazelleTrackerSettings | None = None
     # Without -t, a run uploads to these in order, then offers the other trackers. Empty: asks which.
     default_trackers: list[str] = msgspec.field(default_factory=list)
     # Print every tracker request and response, secrets masked.
     debug_connection: bool = False
 
     def __post_init__(self):
-        if (self.red is None) and (self.ops is None) and (self.dic is None):
+        if (self.red is None) and (self.ops is None) and (self.dic is None) and (self.crumbs is None):
             raise ValueError("You need a tracker session cookie in your config!")
 
         self.default_trackers = list(
             dict.fromkeys(code.strip().upper() for code in self.default_trackers if code.strip())
         )
         for code in self.default_trackers:
-            if code not in ("RED", "OPS", "DIC"):
-                raise ValueError(f"tracker.default_trackers names {code}, which is not RED, OPS or DIC.")
+            if code not in ("RED", "OPS", "DIC", "CRUMBS"):
+                raise ValueError(f"tracker.default_trackers names {code}, which is not RED, OPS, DIC or CRUMBS.")
             if getattr(self, code.lower()) is None:
                 raise ValueError(
                     f"tracker.default_trackers names {code}, which has no [tracker.{code.lower()}] in your config."
@@ -324,7 +326,7 @@ class Seedbox(BaseStruct):
         if self.remove_local_after_copy and self.type != "rclone":
             raise ValueError(f"seedbox '{self.name}': remove_local_after_copy only applies to rclone seedboxes")
         self.trackers = [t.upper() for t in self.trackers]
-        unknown = sorted(set(self.trackers) - {"RED", "OPS", "DIC"})
+        unknown = sorted(set(self.trackers) - {"RED", "OPS", "DIC", "CRUMBS"})
         if unknown:
             raise ValueError(f"Unknown tracker(s) for seedbox '{self.name}': {', '.join(unknown)}")
 
@@ -550,6 +552,7 @@ class ProxyServicesCfg(BaseStruct):
     red: str | None = None
     ops: str | None = None
     dic: str | None = None
+    crumbs: str | None = None
     # Metadata sources
     qobuz: str | None = None
     tidal: str | None = None

@@ -393,7 +393,7 @@ def withheld_folders() -> list[str]:
     folders = [cfg.directory.dottorrents_dir]
     if cfg.directory.cross_upload_dottorrents_dir:
         folders.append(cfg.directory.cross_upload_dottorrents_dir)
-    for tracker in (cfg.tracker.red, cfg.tracker.ops, cfg.tracker.dic):
+    for tracker in (cfg.tracker.red, cfg.tracker.ops, cfg.tracker.dic, cfg.tracker.crumbs):
         if tracker is not None:
             folders += [folder for folder in (tracker.dottorrents_dir, tracker.cross_upload_dottorrents_dir) if folder]
     found = roots()

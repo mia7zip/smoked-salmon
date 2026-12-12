@@ -20,7 +20,7 @@ from tomlkit.items import String, StringType
 from salmon.config import _parse_text, compat
 from salmon.config.validations import Cfg
 
-TRACKER_CODES = ("RED", "OPS", "DIC")
+TRACKER_CODES = ("RED", "OPS", "DIC", "CRUMBS")
 
 # Saves run one at a time: each reads the file afresh, changes it and writes it back.
 _saving = threading.Lock()

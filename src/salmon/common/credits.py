@@ -137,6 +137,9 @@ class ReleaseMetadata(TypedDict):
     tracks: dict[str, dict[str, TrackMetadata]]
     format: NotRequired[str | None]  # the files'
     media: NotRequired[str | None]  # a store's
+    country: NotRequired[str | None]  # a store's
+    other_labels: NotRequired[list[tuple[str, str | None]]]  # a store's: (label, catno) after the first
+    other_types: NotRequired[list[str]]  # a store's: its types besides its main one
     url: NotRequired[str]  # a store's, until the merge
     tags: NotRequired[str]  # added when the metadata is confirmed
 

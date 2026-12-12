@@ -118,6 +118,9 @@ def combine_metadatas(*metadatas, base=None, source_url=None):  # noqa: C901
                 if not base["catno"] and metadata["catno"]:
                     base["catno"] = metadata["catno"]
 
+            extras, _why = _edition_extras(base, metadata)
+            base.update(extras)
+
             if metadata["comment"]:
                 if not base["comment"]:
                     base["comment"] = metadata["comment"]
@@ -180,6 +183,17 @@ def combine_metadatas(*metadatas, base=None, source_url=None):  # noqa: C901
     base["genres"] = standardize_genres(_correct_genres(base["genres"]))
     base["label"] = determine_label_type(base["label"], base["artists"])
     return base
+
+
+def _edition_extras(base, metadata):
+    """The country, other labels and other release types the base takes from a source, each where it has none, and
+    why. The country and other labels only from a source with the base's label: under another label, or with none to
+    compare, they may be another edition's. The reason is for the tests."""
+    label = (base["label"] or "").strip().casefold()
+    same_label = bool(label) and label == (metadata.get("label") or "").strip().casefold()
+    keys = ("country", "other_labels", "other_types") if same_label else ("other_types",)
+    extras = {key: metadata[key] for key in keys if not base.get(key) and metadata.get(key)}
+    return extras, "the same label" if same_label else "another label" if label else "no label"
 
 
 def _correction_key(name):

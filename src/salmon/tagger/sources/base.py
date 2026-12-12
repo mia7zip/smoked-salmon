@@ -103,7 +103,10 @@ class MetadataMixin(ABC):
             "edition_title": self.parse_edition_title(soup),
             "label": self.parse_release_label(soup),
             "catno": self.parse_release_catno(soup),
+            "country": self.parse_release_country(soup),
+            "other_labels": self.parse_other_labels(soup),
             "rls_type": self.parse_release_type(soup),
+            "other_types": self.parse_other_types(soup),
             "tracks": tracks_result,
             "upc": self.parse_upc(soup),
             "comment": self.parse_comment(soup),
@@ -135,6 +138,7 @@ class MetadataMixin(ABC):
             data["tracks"] = append_remixers_to_track_titles(data["tracks"])
         data["tracks"] = assign_track_totals(data["tracks"])
         data["title"], data["rls_type"] = self.determine_rls_type(data)
+        data["other_types"] = [t for t in dict.fromkeys(data["other_types"]) if t != data["rls_type"]]
         data["label"] = self.process_label(data)
 
         if data["catno"] and data["catno"].replace(" ", "") == str(data["upc"]):
@@ -304,6 +308,17 @@ class MetadataMixin(ABC):
 
     def parse_release_type(self, soup) -> str | None:
         return None
+
+    def parse_release_country(self, soup) -> str | None:
+        return None
+
+    def parse_other_labels(self, soup) -> list[tuple[str, str | None]]:
+        """The (label, catno) pairs after the first."""
+        return []
+
+    def parse_other_types(self, soup) -> list[str]:
+        """The release types besides the main one."""
+        return []
 
     def parse_genres(self, soup) -> set | list:
         return set()

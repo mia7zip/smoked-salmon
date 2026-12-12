@@ -10,7 +10,7 @@ from salmon import cfg, interaction
 from salmon.common import normalize_accents
 from salmon.constants import RELEASE_TYPES
 from salmon.errors import InvalidMetadataError, PickOtherResults
-from salmon.tagger.metadata import _print_metadata
+from salmon.tagger.metadata import _print_metadata, other_labels_text
 from salmon.tagger.sources.base import artists_from_tracks, standardize_genres
 from salmon.tagger.tags import is_classical_genre
 
@@ -565,23 +565,40 @@ async def _edit_edition_info(metadata):
             f"Label         : {metadata['label'] or ''}\n"
             f"Catalog Number: {metadata['catno'] or ''}\n"
             f"Edition Title : {metadata['edition_title'] or ''}\n"
-            f"UPC           : {metadata['upc'] or ''}"
+            f"UPC           : {metadata['upc'] or ''}\n"
+            f"Country       : {metadata.get('country') or ''}\n"
+            f"Other Labels  : {other_labels_text(metadata.get('other_labels') or [])}\n"
+            f"Other Types   : {'; '.join(metadata.get('other_types') or [])}"
         )
         text = await interaction.edit(text, editor=cfg.upload.default_editor)
         try:
             if not text:
                 return
-            label_line, cat_line, title_line, upc_line = (line.strip() for line in text.strip().split("\n", 3))
+            lines = (line.strip() for line in text.strip().split("\n", 6))
+            label_line, cat_line, title_line, upc_line, country_line, labels_line, types_line = lines
             label_match = re.match(r"Label *: *(.*)", label_line)
             catno_match = re.match(r"Catalog Number *: *(.*)", cat_line)
             edition_match = re.match(r"Edition Title *: *(.*)", title_line)
             upc_match = re.match(r"UPC *: *(.*)", upc_line)
+            country_match = re.match(r"Country *: *(.*)", country_line)
+            labels_match = re.match(r"Other Labels *: *(.*)", labels_line)
+            types_match = re.match(r"Other Types *: *(.*)", types_line)
             if not label_match or not catno_match or not edition_match or not upc_match:
                 raise ValueError("Invalid format")
+            if not country_match or not labels_match or not types_match:
+                raise ValueError("Invalid format")
+            other_types = [t.strip() for t in types_match[1].split(";") if t.strip()]
+            if any(t not in RELEASE_TYPES for t in other_types):
+                raise ValueError("Invalid release type")
             metadata["label"] = label_match[1] or None
             metadata["catno"] = catno_match[1] or None
             metadata["edition_title"] = edition_match[1] or None
             metadata["upc"] = upc_match[1] or None
+            metadata["country"] = country_match[1] or None
+            # As other_labels_text writes them.
+            entries = (entry.partition(" / ") for entry in labels_match[1].split(";"))
+            metadata["other_labels"] = [(n.strip(), c.strip() or None) for n, _, c in entries if n.strip()]
+            metadata["other_types"] = other_types
             return
         except (TypeError, KeyError, ValueError):
             await interaction.confirm(

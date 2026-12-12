@@ -10,6 +10,7 @@ from aiohttp import web
 from aiolimiter import AsyncLimiter
 from helpers.config_compat import _base, _load
 from helpers.cross_upload import _fixture
+from multidict import MultiDictProxy
 
 import salmon.trackers
 from salmon import cfg, cross_upload
@@ -53,12 +54,12 @@ def _metadata(**changes: Any) -> dict[str, Any]:
     }
 
 
-async def _sent_form(data: dict[str, Any]) -> dict[str, str]:
-    forms: list[dict[str, str]] = []
+async def _sent_form(data: dict[str, Any]) -> MultiDictProxy[Any]:
+    forms: list[MultiDictProxy[Any]] = []
 
     async def handle_ajax(request: web.Request) -> web.Response:
         if request.query.get("action") == "upload":
-            forms.append({key: str(value) for key, value in (await request.post()).items()})
+            forms.append(await request.post())
             return web.json_response({"status": "success", "response": {"torrentid": 7, "groupid": 3}})
         return web.json_response({"status": "success", "response": {"id": 1, "authkey": "a", "passkey": "p"}})
 
@@ -80,8 +81,14 @@ async def _sent_form(data: dict[str, Any]) -> dict[str, str]:
         await runner.cleanup()
 
 
-def test_a_new_group_goes_with_crumbs_release_type_provenance_discogs_and_edition_cover() -> None:
-    metadata = _metadata(rls_type="Demo", urls=["https://www.discogs.com/release/123-Test-Album"])
+def test_a_new_group_goes_with_crumbs_release_type_provenance_edition_details_and_cover() -> None:
+    metadata = _metadata(
+        rls_type="Demo",
+        urls=["https://www.discogs.com/release/123-Test-Album"],
+        country="Japan",
+        other_labels=[("Co Label", "CL-1"), ("Distributor", None)],
+        other_types=["Live album", "Remix"],
+    )
     tracks = {
         "01. Track.flac": {
             "channels": 2,
@@ -119,6 +126,35 @@ def test_a_new_group_goes_with_crumbs_release_type_provenance_discogs_and_editio
     assert "Spectrals" not in descriptions
     assert "https://img.example/1.png" not in descriptions
     assert "[url=https://www.deezer.com/album/1] Deezer[/url]" in descriptions
+    assert form["edition_country"] == "Japan"
+    assert form["release_types_present"] == "1"
+    assert form.getall("release_types[]") == ["11", "13"]
+    assert form["edition_labels_present"] == "1"
+    assert form.getall("edition_label_name[]") == ["Co Label", "Distributor"]
+    assert form.getall("edition_label_catalogue[]") == ["CL-1", ""]
+
+
+def test_an_existing_group_goes_without_release_types() -> None:
+    metadata = _metadata(other_labels=[("Co Label", "CL-1")], other_types=["Live album"])
+    data = {"groupid": 3, **CrumbsApi().upload_form_fields(metadata, {})}
+
+    form = anyio.run(_sent_form, data)
+
+    assert "release_types_present" not in form
+    assert "release_types[]" not in form
+    assert form["edition_labels_present"] == "1"
+    assert form.getall("edition_label_name[]") == ["Co Label"]
+
+
+# What the form sends for an edition with no other types or labels: its hidden inputs.
+NO_EDITION_DETAILS = {
+    "release_types_present": "1",
+    "release_types[]": [],
+    "edition_labels_present": "1",
+    "edition_label_name[]": [],
+    "edition_label_catalogue[]": [],
+}
+LABELS = [(f"Label {i}", f"L-{i}" if i % 2 else None) for i in range(1, 22)]
 
 
 @pytest.mark.parametrize(
@@ -136,11 +172,24 @@ def test_a_new_group_goes_with_crumbs_release_type_provenance_discogs_and_editio
             },
             {"provenance": "standard", "edition_discogs": "https://www.discogs.com/release/2"},
         ),
+        ({"country": "Japan"}, {"provenance": "standard", "edition_country": "Japan"}),
+        (
+            {"rls_type": "Remix", "other_types": ["Live album", "Remix", "Audiobook"]},
+            {"provenance": "standard", "release_types[]": ["11"]},
+        ),
+        (
+            {"other_labels": [("test label ", "tl-001"), *LABELS]},
+            {
+                "provenance": "standard",
+                "edition_label_name[]": [f"Label {i}" for i in range(1, 20)],
+                "edition_label_catalogue[]": [f"L-{i}" if i % 2 else "" for i in range(1, 20)],
+            },
+        ),
     ],
-    ids=["standard", "scene", "first discogs release"],
+    ids=["standard", "scene", "first discogs release", "country", "other types", "19 other labels, not the main one"],
 )
-def test_upload_form_fields(changes: dict[str, Any], fields: dict[str, str]) -> None:
-    assert CrumbsApi().upload_form_fields(_metadata(**changes), {}) == fields
+def test_upload_form_fields(changes: dict[str, Any], fields: dict[str, Any]) -> None:
+    assert CrumbsApi().upload_form_fields(_metadata(**changes), {}) == NO_EDITION_DETAILS | fields
 
 
 @pytest.mark.parametrize(

@@ -65,21 +65,38 @@ class CrumbsApi(BaseGazelleApi):
             "Event Pack": 22,
         }
 
-    def upload_form_fields(self, metadata: dict[str, Any], track_data: dict[str, Any]) -> dict[str, str]:
-        """Give the provenance Crumbs requires, the edition's Discogs release and a DSD torrent's channels.
+    def upload_form_fields(self, metadata: dict[str, Any], track_data: dict[str, Any]) -> dict[str, Any]:
+        """Give the provenance Crumbs requires, the edition's details and a DSD torrent's channels.
 
         Args:
             metadata: Release metadata of the torrent being uploaded.
             track_data: Track information of the files in that torrent.
 
         Returns:
-            The provenance, scene or standard; the first Discogs release URL of the metadata, if any; and for DSD,
-            the channels.
+            The provenance, scene or standard; the edition's other release types and other labels, each a list
+            sent as one form part per item, with the hidden inputs the form sends beside them; its country and the
+            first Discogs release URL of the metadata, if any; and for DSD, the channels.
 
         Raises:
             UploadRefusedError: If the files of a DSD torrent are neither all stereo nor all multichannel.
         """
-        fields = {"provenance": "scene" if metadata.get("scene") else "standard"}
+        # The main type goes as releasetype, and may since have become one the source gave as another type.
+        other_types = [kind for kind in metadata.get("other_types") or [] if kind != metadata.get("rls_type")]
+        # The main label and catalogue number go as the edition's, and may since have become a pair the source gave
+        # as another. The form takes 20 label pairs, the first of them the main one.
+        main = _label_key(metadata.get("label"), metadata.get("catno"))
+        labels = [pair for pair in metadata.get("other_labels") or [] if _label_key(*pair) != main][:19]
+        fields: dict[str, Any] = {
+            "provenance": "scene" if metadata.get("scene") else "standard",
+            "release_types_present": "1",
+            "release_types[]": [str(self.release_types[kind]) for kind in other_types if kind in self.release_types],
+            "edition_labels_present": "1",
+            "edition_label_name[]": [name for name, _catno in labels],
+            # An empty catalogue number keeps its place: the two lists are sent as pairs.
+            "edition_label_catalogue[]": [catno or "" for _name, catno in labels],
+        }
+        if metadata.get("country"):
+            fields["edition_country"] = metadata["country"]
         if discogs := next((url for url in metadata.get("urls") or [] if "discogs.com/release/" in url), None):
             fields["edition_discogs"] = discogs
         if metadata["format"] == "DSD":
@@ -100,7 +117,8 @@ class CrumbsApi(BaseGazelleApi):
         )
 
     async def upload(self, data: dict, files: UploadFiles) -> tuple[int, int]:
-        """Upload, sending the group's cover as the edition's cover too, and the descriptions without images.
+        """Upload, sending the group's cover as the edition's cover too, the descriptions without images, and release
+        types only with a new group.
 
         Args:
             data: Upload form data.
@@ -113,9 +131,19 @@ class CrumbsApi(BaseGazelleApi):
         for key in ("album_desc", "release_desc"):
             if data.get(key):
                 data[key] = _without_images(data[key])
+        if data.get("groupid"):
+            # Release types are the group's: the form for an existing group sends none, and an empty list could
+            # clear the ones it has.
+            for key in ("release_types_present", "release_types[]"):
+                data.pop(key, None)
         return await super().upload(data, files)
 
 
 def _without_images(description: str) -> str:
     """The description without salmon's spectrals and without images."""
     return _IMAGE.sub("", _SPECTRALS.sub("", description))
+
+
+def _label_key(name: str | None, catno: str | None) -> tuple[str, str]:
+    """A label and catalogue number pair, compared as the merge compares labels."""
+    return (name or "").strip().casefold(), (catno or "").strip().casefold()

@@ -26,6 +26,7 @@ from salmon.uploader.held_edition import edition_in_group, edition_of_source, in
 from salmon.uploader.missing_formats import EditionHoldings, held_sources, holdings_for_turn
 from salmon.uploader.request_checker import check_requests
 from salmon.uploader.same_rip import cites_held_flac
+from salmon.uploader.same_upload import SameUploads
 from salmon.uploader.seedbox import UploadManager
 from salmon.uploader.spectrals import SpectralsDeclined, SpectralUploads, post_upload_spectral_check
 from salmon.uploader.upload import upload_and_report
@@ -75,6 +76,7 @@ class TrackerRun:
     spectral_urls: dict[int, list[str]] | None
     spectral_ids: dict[int, str] | None
     uploaded: list[str] = field(default_factory=list)  # The URL of each torrent uploaded, for an abort to list
+    same_uploads: SameUploads = field(default_factory=SameUploads)  # The run's uploads so far, for same-upload links
     # Trackers whose upload failed or was skipped, or that are missing a conversion the run wanted: the folder is
     # needed to retry them. A first tracker refused before the loop is one of them.
     failed_trackers: list[str] = field(default_factory=list)
@@ -305,6 +307,7 @@ async def upload_to_tracker(
                 source=release.source,
                 conversion_note=converted_from_note(release.conversion, group_link),
                 torrent_notes=release.torrent_notes,
+                same_uploads=run.same_uploads,
             )
 
             run.request_id = None
@@ -403,6 +406,7 @@ async def upload_to_tracker(
                     max_path_length=release.max_path_length,
                     torrent_notes=release.torrent_notes,
                     placed=run.placed,
+                    same_uploads=run.same_uploads,
                 )
                 if len(run.uploaded) - before < len(selected_tasks):
                     run.failed_trackers.append(gazelle_site.site_string)

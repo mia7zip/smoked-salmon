@@ -25,6 +25,7 @@ from salmon.uploader.spectrals import report_lossy_master
 
 if TYPE_CHECKING:
     from salmon.trackers.base import BaseGazelleApi
+    from salmon.uploader.same_upload import SameUploads
 
 
 async def prepare_and_upload(
@@ -518,6 +519,7 @@ async def upload_and_report(
     override_lossy_comment: str | None = None,
     conversion_note: str | None = None,
     torrent_notes: str | None = None,
+    same_uploads: "SameUploads | None" = None,
 ) -> tuple[int, int, str, Any, str]:
     """Upload torrent and report lossy master if needed.
 
@@ -541,11 +543,14 @@ async def upload_and_report(
         override_lossy_comment: Override lossy comment.
         conversion_note: How the folder was converted, added to the generated description.
         torrent_notes: The user's notes, put on top of the torrent description.
+        same_uploads: The run's earlier uploads, whose links go in the notes.
 
     Returns:
         Tuple of (torrent_id, group_id, torrent_path, torrent_content, url). In a dry run, what
         prepare_and_upload gives: nothing is reported, seeded or copied.
     """
+    if same_uploads is not None:
+        torrent_notes = same_uploads.notes(gazelle_site, metadata, torrent_notes)
     # Prepare upload parameters
     upload_kwargs = {
         "gazelle_site": gazelle_site,
@@ -584,6 +589,8 @@ async def upload_and_report(
     url = finish_upload(
         gazelle_site, path, torrent_id, torrent_path, torrent_content, metadata.get("format", ""), seedbox_uploader
     )
+    if same_uploads is not None:
+        same_uploads.add(gazelle_site, metadata, url)
     return torrent_id, group_id, torrent_path, torrent_content, url
 
 

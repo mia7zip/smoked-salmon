@@ -419,6 +419,10 @@
 # Wrap artist names in [artist][/artist] BBCode in the group description's tracklist.
 # artist_tags_in_tracklist = false
 
+# Put links to the same upload on the run's earlier trackers at the top of each later tracker's
+# torrent description, one line per earlier upload of the same format and encoding.
+# same_upload_links = false
+
 [upload.spectrals_viewer]
 # the spectrals viewer salmon upload opens in the browser
 # host = "0.0.0.0"

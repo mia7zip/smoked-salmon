@@ -529,6 +529,7 @@ class BaseGazelleApi:
 
         self.release_types = RELEASE_TYPES
         self.account_id: int | None = None
+        self.username: str | None = None
         self.authkey: str | None = None
         self.passkey: str | None = None
         self._authenticated = False
@@ -721,6 +722,8 @@ class BaseGazelleApi:
         """Authenticate with the tracker API and get authkey/passkey."""
         acctinfo = await self.api_call("index")
         self.account_id = numeric_id(acctinfo.get("id"))
+        username = acctinfo.get("username")
+        self.username = username if isinstance(username, str) and username else None
         self.authkey = acctinfo["authkey"]
         self.passkey = acctinfo["passkey"]
         with _learned_secrets_lock:

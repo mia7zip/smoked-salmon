@@ -47,6 +47,12 @@ AUTHKEY = "authkey-0123456789"
 PASSKEY = "passkey-9876543210"
 
 
+ACCOUNT_ID = 42
+
+
+USERNAME = "uploader"
+
+
 # DIC takes no API key: it goes by its session cookie.
 API_KEYS = {"RED": "red-api-key", "OPS": "ops-api-key", "DIC": ""}
 
@@ -142,7 +148,7 @@ class FakeTracker:
         """The answer to a request whose form was `fields`: what a tracker gives when nothing goes wrong."""
         action = request.query.get("action")
         if request.path == "/ajax.php" and action == "index":
-            return _success({"authkey": AUTHKEY, "passkey": PASSKEY})
+            return _success({"id": ACCOUNT_ID, "username": USERNAME, "authkey": AUTHKEY, "passkey": PASSKEY})
         if request.path == "/ajax.php" and action == "browse":
             return _success({"results": self._browse_results})
         if request.path == "/ajax.php" and action == "requests":

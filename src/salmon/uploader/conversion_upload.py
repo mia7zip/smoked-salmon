@@ -23,6 +23,7 @@ from salmon.uploader.user_scripts import removed_unless_scripted, run_on_convers
 
 if TYPE_CHECKING:
     from salmon.trackers.base import BaseGazelleApi
+    from salmon.uploader.same_upload import SameUploads
 
 
 def _max_path_length_for_run(gazelle_site: "BaseGazelleApi", trackers: list[str] | None = None) -> int:
@@ -170,6 +171,7 @@ async def execute_downconversion_tasks(
     torrent_notes: str | None = None,
     placed: PlacedFolders | None = None,
     files: SourceFiles | None = None,
+    same_uploads: "SameUploads | None" = None,
 ) -> None:
     """Execute the selected downconversion tasks.
 
@@ -201,6 +203,7 @@ async def execute_downconversion_tasks(
         placed: What the run placed in the trackers' directories. None: nothing yet.
         files: A cross-upload's source torrent's files, the only ones of the album a conversion copies: one found on
             disk that holds others, or one this run uploaded for another torrent's, is not uploaded. None: any.
+        same_uploads: The run's earlier uploads, whose links go in the notes.
     """
     if uploaded is None:
         uploaded = []
@@ -285,6 +288,7 @@ async def execute_downconversion_tasks(
                 override_description=description,
                 override_lossy_comment=override_lossy_comment,
                 torrent_notes=torrent_notes,
+                same_uploads=same_uploads,
             )
             uploaded.append(new_url)
             if files is not None:
@@ -355,6 +359,7 @@ async def execute_downconversion_tasks(
                 override_description=description,
                 override_lossy_comment=override_lossy_comment,
                 torrent_notes=torrent_notes,
+                same_uploads=same_uploads,
             )
             uploaded.append(new_url)
             if files is not None:

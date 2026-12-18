@@ -24,6 +24,7 @@ from salmon.uploader.dupe_checker import choose_source_flac, print_torrents
 from salmon.uploader.held_edition import edition_in_group, edition_of_source, in_edition_of
 from salmon.uploader.missing_formats import EditionHoldings, edition_holdings, holdings_for_turn
 from salmon.uploader.request_checker import check_requests
+from salmon.uploader.same_upload import SameUploads
 from salmon.uploader.seedbox import UploadManager
 from salmon.uploader.spectrals import SpectralsDeclined, SpectralUploads, post_upload_spectral_check
 from salmon.uploader.upload import upload_and_report
@@ -73,6 +74,7 @@ class TrackerRun:
     # needed to retry them. A first tracker refused before the loop is one of them.
     failed_trackers: list[str] = field(default_factory=list)
     cover_urls: dict[str, str | None] = field(default_factory=dict)  # Uploaded cover URL per image host
+    same_uploads: SameUploads = field(default_factory=SameUploads)  # This run's uploads, linked from later ones
 
 
 class Turn(enum.Enum):
@@ -267,6 +269,7 @@ async def upload_to_tracker(
                 source=release.source,
                 conversion_note=converted_from_note(release.conversion, group_link),
                 torrent_notes=release.torrent_notes,
+                same_uploads=run.same_uploads,
             )
 
             run.request_id = None
@@ -364,6 +367,7 @@ async def upload_to_tracker(
                     uploaded=run.uploaded,
                     max_path_length=release.max_path_length,
                     torrent_notes=release.torrent_notes,
+                    same_uploads=run.same_uploads,
                 )
                 if len(run.uploaded) - before < len(selected_tasks):
                     run.failed_trackers.append(gazelle_site.site_string)

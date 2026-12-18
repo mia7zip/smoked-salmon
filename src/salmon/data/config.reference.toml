@@ -374,6 +374,9 @@
 # copy_uploaded_url_to_clipboard = false
 # icons_in_descriptions = true
 # lma_comment_in_t_desc = false
+# Link the same upload on the run's earlier trackers (same format and encoding) at the top of a later tracker's
+# torrent description.
+# same_upload_links = false
 
 # Wrap artist names in [artist][/artist] BBCode in the group description's tracklist.
 # artist_tags_in_tracklist = false

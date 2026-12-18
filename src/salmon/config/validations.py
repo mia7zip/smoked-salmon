@@ -406,6 +406,7 @@ class UploadDescription(BaseStruct):
     icons_in_descriptions: bool = True
     artist_tags_in_tracklist: bool = False
     lma_comment_in_t_desc: bool = False
+    same_upload_links: bool = False
 
 
 class UploadSpectralsViewer(BaseStruct):

@@ -20,6 +20,7 @@ from salmon.uploader.upload import upload_and_report
 
 if TYPE_CHECKING:
     from salmon.trackers.base import BaseGazelleApi
+    from salmon.uploader.same_upload import SameUploads
 
 
 def _max_path_length_for_run(gazelle_site: "BaseGazelleApi", trackers: list[str] | None = None) -> int:
@@ -77,6 +78,7 @@ async def execute_downconversion_tasks(
     uploaded: list[str] | None = None,
     max_path_length: int | None = None,
     torrent_notes: str | None = None,
+    same_uploads: "SameUploads | None" = None,
 ) -> None:
     """Execute the selected downconversion tasks.
 
@@ -101,6 +103,7 @@ async def execute_downconversion_tasks(
         uploaded: Where to add the URL of each torrent uploaded.
         max_path_length: The longest in-torrent path each conversion may have: the run's limit, the one its album
             folder was checked against. None: gazelle_site's run limit, without the trackers named with -t.
+        same_uploads: The run's earlier uploads, to link in each conversion's notes and add it to.
     """
     if uploaded is None:
         uploaded = []
@@ -191,6 +194,7 @@ async def execute_downconversion_tasks(
                 override_description=description,
                 override_lossy_comment=override_lossy_comment,
                 torrent_notes=torrent_notes,
+                same_uploads=same_uploads,
             )
             uploaded.append(new_url)
 
@@ -238,6 +242,7 @@ async def execute_downconversion_tasks(
                 override_description=description,
                 override_lossy_comment=override_lossy_comment,
                 torrent_notes=torrent_notes,
+                same_uploads=same_uploads,
             )
             uploaded.append(new_url)
 
